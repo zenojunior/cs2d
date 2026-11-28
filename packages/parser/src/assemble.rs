@@ -750,6 +750,9 @@ pub(crate) fn build_replay(c: &Collector) -> Replay {
             segments.push(seg);
         }
     }
+    // HashMap iteration order is random per run: sort chronologically so the
+    // output is deterministic and releases are matched to flights in time order.
+    segments.sort_by_key(|s| (s[0].0, s[0].2.to_bits(), s[0].3.to_bits()));
     // Grenade releases, matched to their flight below (same thrower and kind, the
     // release shortly before the first flight point); each release is used once.
     let mut throw_used = vec![false; c.throws.len()];
