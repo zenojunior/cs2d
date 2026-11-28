@@ -15,7 +15,7 @@ pub(crate) fn round1(n: f64) -> f64 {
 }
 
 pub(crate) fn prop_i32(e: &Entity, name: &str) -> i32 {
-    match e.get_property_by_name(name) {
+    match e.get_property(name) {
         Ok(FieldValue::Signed32(v)) => *v,
         Ok(FieldValue::Signed16(v)) => *v as i32,
         Ok(FieldValue::Signed8(v)) => *v as i32,
@@ -27,11 +27,11 @@ pub(crate) fn prop_i32(e: &Entity, name: &str) -> i32 {
 }
 
 pub(crate) fn prop_bool(e: &Entity, name: &str) -> bool {
-    matches!(e.get_property_by_name(name), Ok(FieldValue::Boolean(true)))
+    matches!(e.get_property(name), Ok(FieldValue::Boolean(true)))
 }
 
 pub(crate) fn prop_u64(e: &Entity, name: &str) -> u64 {
-    match e.get_property_by_name(name) {
+    match e.get_property(name) {
         Ok(FieldValue::Unsigned64(v)) => *v,
         Ok(FieldValue::Unsigned32(v)) => *v as u64,
         _ => 0,
@@ -39,7 +39,7 @@ pub(crate) fn prop_u64(e: &Entity, name: &str) -> u64 {
 }
 
 pub(crate) fn prop_u32(e: &Entity, name: &str) -> u32 {
-    match e.get_property_by_name(name) {
+    match e.get_property(name) {
         Ok(FieldValue::Unsigned32(v)) => *v,
         Ok(FieldValue::Unsigned16(v)) => *v as u32,
         _ => 0,
@@ -48,12 +48,12 @@ pub(crate) fn prop_u32(e: &Entity, name: &str) -> u32 {
 
 /// World coordinate from the pawn cell + offset pair (CS2).
 pub(crate) fn world_coord(e: &Entity, cell: &str, vec: &str) -> f64 {
-    let c = match e.get_property_by_name(cell) {
+    let c = match e.get_property(cell) {
         Ok(FieldValue::Unsigned16(v)) => *v as f64,
         Ok(FieldValue::Unsigned8(v)) => *v as f64,
         _ => 0.0,
     };
-    let v = match e.get_property_by_name(vec) {
+    let v = match e.get_property(vec) {
         Ok(FieldValue::Float(v)) => *v as f64,
         _ => 0.0,
     };
@@ -70,7 +70,7 @@ pub(crate) fn pawn_eye_angles(e: &Entity) -> (f64, f64) {
         let v = (v - 180.0).rem_euclid(360.0);
         if v > 180.0 { v - 360.0 } else { v }
     };
-    match e.get_property_by_name("m_angEyeAngles") {
+    match e.get_property("m_angEyeAngles") {
         Ok(FieldValue::Vector3D(a)) => (wrap(a[0] as f64), wrap(a[1] as f64)),
         _ => (0.0, 0.0),
     }
@@ -80,7 +80,7 @@ pub(crate) fn pawn_eye_angles(e: &Entity) -> (f64, f64) {
 /// comes 180 degrees off from the convention the viewer expects (validated against
 /// movement direction and the offline parser format), so we correct it here.
 pub(crate) fn pawn_yaw(e: &Entity) -> f64 {
-    match e.get_property_by_name("m_angEyeAngles") {
+    match e.get_property("m_angEyeAngles") {
         Ok(FieldValue::Vector3D(a)) => {
             let mut y = a[1] as f64 + 180.0;
             if y > 180.0 {
@@ -95,7 +95,7 @@ pub(crate) fn pawn_yaw(e: &Entity) -> f64 {
 /// Reads an i32 property from the game rules (CCSGameRulesProxy entity).
 pub(crate) fn gamerules_i32(ctx: &Context, name: &str) -> Option<i32> {
     let proxy = ctx.entities().get_by_class_name("CCSGameRulesProxy").ok()?;
-    match proxy.get_property_by_name(name) {
+    match proxy.get_property(name) {
         Ok(FieldValue::Signed32(v)) => Some(*v),
         Ok(FieldValue::Unsigned32(v)) => Some(*v as i32),
         _ => None,
@@ -130,7 +130,7 @@ pub(crate) fn team_names(ctx: &Context) -> (String, String) {
             continue;
         }
         let team = prop_i32(e, "m_iTeamNum");
-        let name = match e.get_property_by_name("m_szClanTeamname") {
+        let name = match e.get_property("m_szClanTeamname") {
             Ok(FieldValue::String(s)) => s.trim_start_matches("team_").to_string(),
             _ => String::new(),
         };
@@ -150,7 +150,7 @@ pub(crate) fn pause_state(ctx: &Context) -> Option<(&'static str, Option<String>
     let proxy = ctx.entities().get_by_class_name("CCSGameRulesProxy").ok()?;
     let flag = |name: &str| {
         matches!(
-            proxy.get_property_by_name(name),
+            proxy.get_property(name),
             Ok(FieldValue::Boolean(true))
         )
     };
@@ -175,7 +175,7 @@ pub(crate) fn in_warmup(ctx: &Context) -> bool {
         Err(_) => return false,
     };
     matches!(
-        proxy.get_property_by_name("m_pGameRules.m_bWarmupPeriod"),
+        proxy.get_property("m_pGameRules.m_bWarmupPeriod"),
         Ok(FieldValue::Boolean(true))
     )
 }
@@ -207,7 +207,7 @@ pub(crate) fn ev_bool(ge: &GameEvent, key: &str) -> bool {
 
 /// Player name from the controller.
 pub(crate) fn ev_name(ctrl: &Entity) -> String {
-    match ctrl.get_property_by_name("m_iszPlayerName") {
+    match ctrl.get_property("m_iszPlayerName") {
         Ok(FieldValue::String(s)) => s.clone(),
         _ => String::new(),
     }
