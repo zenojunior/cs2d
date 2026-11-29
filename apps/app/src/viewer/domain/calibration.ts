@@ -68,6 +68,7 @@ export const MAP_CALIBRATION: Record<string, MapCalibration> = {
   de_anubis: { radar: '/maps/de_anubis_radar.png', scale: 5.22, posX: -2796, posY: 3328, blastRadius: 1575 },
   de_overpass: { radar: '/maps/de_overpass_radar.png', scale: 5.2, posX: -4831, posY: 1781, blastRadius: 2275 },
   de_cache: { radar: '/maps/de_cache_radar.png', scale: 5.5, posX: -2000, posY: 3250, blastRadius: 2260 },
+  de_cbble: { radar: '/maps/de_cbble_radar.png', scale: 4.724792, posX: -3615, posY: 2712, blastRadius: 2275 },
   de_vertigo: {
     radar: '/maps/de_vertigo_radar.png',
     scale: 4.0,

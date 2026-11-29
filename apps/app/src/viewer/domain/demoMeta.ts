@@ -9,6 +9,7 @@ const MAP_THUMBS = new Set([
   'de_ancient',
   'de_anubis',
   'de_cache',
+  'de_cbble',
   'de_dust2',
   'de_inferno',
   'de_mirage',
@@ -16,8 +17,15 @@ const MAP_THUMBS = new Set([
   'de_overpass',
 ])
 
+// Maps whose internal name is an abbreviation of the display name.
+const MAP_DISPLAY_NAMES: Record<string, string> = {
+  de_cbble: 'Cobblestone',
+}
+
 // "de_dust2" -> "Dust2"; strips the game-mode prefix and capitalizes.
 export function prettyMap(map: string): string {
+  const override = MAP_DISPLAY_NAMES[map]
+  if (override) return override
   const base = map.replace(/^(de|cs|ar|dz)_/, '')
   return base.charAt(0).toUpperCase() + base.slice(1)
 }
