@@ -430,8 +430,8 @@
     }
   },
   "tournaments": {
-    "intro": "Obejrzyj ponownie playoffy Majora w 2D, mecz po meczu. Dema są już sparsowane i znajdują się w repozytorium projektu: kliknij oglądaj, a powtórka zostanie pobrana od razu.",
-    "listIntro": "Obejrzyj playoffy majorów CS2 w 2D, mecz po meczu. Wybierz turniej poniżej.",
+    "intro": "Obejrzyj Majora w 2D, etap po etapie. Dema są już przetworzone: kliknij oglądaj, a powtórka pobierze się od razu.",
+    "listIntro": "Oglądaj Majory CS2 w 2D, mecz po meczu. Wybierz turniej poniżej.",
     "majorBadge": "Major",
     "champion": "Mistrz",
     "viewBracket": "Zobacz drabinkę",
@@ -448,7 +448,18 @@
     "notPlayed": "Dostępne po meczu",
     "watch": "Oglądaj",
     "pickMap": "Wybierz mapę",
-    "soon": "Wkrótce"
+    "soon": "Wkrótce",
+    "loading": "Wczytywanie turniejów…",
+    "loadError": "Nie udało się wczytać danych turnieju.",
+    "retry": "Spróbuj ponownie",
+    "live": "Na żywo",
+    "swissRound": "Runda {n}",
+    "standings": "Tabela",
+    "stageEmpty": "Mecze tego etapu nie zostały jeszcze ustalone.",
+    "status": {
+      "advanced": "Awans",
+      "eliminated": "Odpadł"
+    }
   },
   "landing": {
     "cta": "Otwórz aplikację",

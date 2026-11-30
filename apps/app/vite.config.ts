@@ -7,10 +7,11 @@ import vue from '@vitejs/plugin-vue'
 import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
-// Dev-only: serve the repo `replays/` dir (Major demos, outside public/ so they
-// stay out of the bundle) under `/_replays/`, matching the prod replay base
-// (raw.githubusercontent). Lets `?replay=major-cologne-2026/qf1-nuke.cs2dv`
-// resolve the same locally. See src/viewer/ingest/replaySource.ts.
+// Dev-only: serve the repo `replays/` dir (the local staging copy of the replay
+// storage written by ops/tournaments, outside public/ so it stays out of the
+// bundle) under `/_replays/`. Start dev with VITE_REPLAY_BASE=/_replays/ to
+// preview staged tournaments and replays before pushing them to R2. See
+// src/viewer/ingest/replaySource.ts.
 function serveRepoReplays(): Plugin {
   const dir = fileURLToPath(new URL('../../replays', import.meta.url))
   return {

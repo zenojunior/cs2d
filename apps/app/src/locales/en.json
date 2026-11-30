@@ -430,8 +430,8 @@
     }
   },
   "tournaments": {
-    "intro": "Rewatch the Major playoffs in 2D, match by match. The demos are already parsed and live in the project repo: hit watch and the replay is downloaded on the spot.",
-    "listIntro": "Rewatch CS2 Major playoffs in 2D, match by match. Pick a tournament below.",
+    "intro": "Rewatch the Major in 2D, stage by stage. The demos are already parsed: hit watch and the replay is downloaded on the spot.",
+    "listIntro": "Rewatch CS2 Majors in 2D, match by match. Pick a tournament below.",
     "majorBadge": "Major",
     "champion": "Champion",
     "viewBracket": "View bracket",
@@ -448,7 +448,18 @@
     "notPlayed": "Available after the match",
     "watch": "Watch",
     "pickMap": "Pick a map",
-    "soon": "Soon"
+    "soon": "Soon",
+    "loading": "Loading tournaments…",
+    "loadError": "Couldn't load the tournament data.",
+    "retry": "Try again",
+    "live": "Live",
+    "swissRound": "Round {n}",
+    "standings": "Standings",
+    "stageEmpty": "This stage's matches haven't been set yet.",
+    "status": {
+      "advanced": "Qualified",
+      "eliminated": "Eliminated"
+    }
   },
   "landing": {
     "cta": "Open the app",
