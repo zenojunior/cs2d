@@ -454,6 +454,8 @@
     "retry": "Tekrar dene",
     "live": "Canlı",
     "swissRound": "{n}. tur",
+    "swissFinish": "Sonuç",
+    "awaitingDraw": "Kura bekleniyor",
     "standings": "Puan durumu",
     "stageEmpty": "Bu aşamanın maçları henüz belirlenmedi.",
     "status": {

@@ -19,8 +19,9 @@ export interface TournamentTeam {
   name: string
   short: string
   // Logo as a data URI (small WebP, inlined by the ops scripts) so the whole
-  // event renders from a single request.
-  logo: string
+  // event renders from a single request. Optional: results can go up before
+  // the logos do, and the pages show a monogram of `short` meanwhile.
+  logo?: string
   seed?: number
   // Other spellings of the team in demos (GOTV clan names); used by the ops
   // scripts to map a demo to a team, ignored by the app.
@@ -73,6 +74,9 @@ export interface SwissStage extends StageBase {
   lossesToEliminate: number
   // Teams in the stage, in seed order (keys into `teams`).
   teams: string[]
+  // Teams the stage will have, when not all are known yet (e.g. 16 while only
+  // the 8 directly invited ones are listed). Defaults to `teams.length`.
+  size?: number
 }
 
 export interface BracketRound {
@@ -100,7 +104,7 @@ export interface TournamentSummary {
   startDate?: string
   endDate?: string
   // Denormalized from the event so the listing needs only index.json.
-  champion?: { name: string; short: string; logo: string }
+  champion?: { name: string; short: string; logo?: string }
 }
 
 export interface TournamentIndex {

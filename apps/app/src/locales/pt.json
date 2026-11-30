@@ -454,6 +454,8 @@
     "retry": "Tentar de novo",
     "live": "Ao vivo",
     "swissRound": "Rodada {n}",
+    "swissFinish": "Resultado",
+    "awaitingDraw": "Aguardando sorteio",
     "standings": "Classificação",
     "stageEmpty": "As partidas desta fase ainda não foram definidas.",
     "status": {

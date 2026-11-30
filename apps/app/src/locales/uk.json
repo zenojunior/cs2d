@@ -454,6 +454,8 @@
     "retry": "Спробувати ще",
     "live": "Наживо",
     "swissRound": "Раунд {n}",
+    "swissFinish": "Підсумок",
+    "awaitingDraw": "Очікують жеребкування",
     "standings": "Таблиця",
     "stageEmpty": "Матчі цієї стадії ще не визначені.",
     "status": {

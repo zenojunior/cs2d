@@ -454,6 +454,8 @@
     "retry": "Erneut versuchen",
     "live": "Live",
     "swissRound": "Runde {n}",
+    "swissFinish": "Ergebnis",
+    "awaitingDraw": "Warten auf Auslosung",
     "standings": "Tabelle",
     "stageEmpty": "Die Matches dieser Phase stehen noch nicht fest.",
     "status": {

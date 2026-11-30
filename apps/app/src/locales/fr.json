@@ -454,6 +454,8 @@
     "retry": "Réessayer",
     "live": "En direct",
     "swissRound": "Ronde {n}",
+    "swissFinish": "Résultat",
+    "awaitingDraw": "En attente du tirage",
     "standings": "Classement",
     "stageEmpty": "Les matchs de cette phase ne sont pas encore définis.",
     "status": {
