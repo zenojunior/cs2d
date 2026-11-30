@@ -59,6 +59,7 @@ const COMMANDS = {
   init,
   set,
   team,
+  logos,
   stage,
   match,
   result,
@@ -67,6 +68,7 @@ const COMMANDS = {
   validate: validateCmd,
   pull,
   push,
+  plan,
   check,
 }
 
@@ -78,7 +80,8 @@ function help() {
   init <eventId> --name= --city= --dates= [--start=YYYY-MM-DD --end= --tier=major|other --status=upcoming]
   set <eventId> [--name= --city= --dates= --start= --end= --tier= --status=upcoming|live|finished --champion=<teamId>|null]
   team <eventId> <teamId> --name= --short= [--logo=<file> --seed=<n> --alias=a,b]
-  stage <eventId> <stageId> --type=swiss|bracket --name= [--dates= --teams=a,b,... --rounds=quarterfinal,semifinal,final --wins=3 --losses=3]
+  logos <eventId>           make every team logo transparent (cuts a flat white/dark backdrop); drops empty ones
+  stage <eventId> <stageId> --type=swiss|bracket --name= [--dates= --teams=a,b,... --size=<n> --rounds=quarterfinal,semifinal,final --wins=3 --losses=3]
   match <eventId> <stageId> <matchId> --round=<n|roundId> [--bestOf=1 --date= --label= --teamA= --teamB= --sourceA= --sourceB=]
   result <eventId> <stageId> <matchId> --maps=de_mirage:13-9,de_nuke:7-13   (scores from teamA's view; no replays)
   ingest <eventId> <stageId> <matchId> <demo.rar | dir with .dem/.rar>      (parse -> .cs2dv, fill maps + scores)
@@ -86,6 +89,7 @@ function help() {
   validate <eventId>
   pull [<eventId>] [--force] fetch index (and event) from the bucket into replays/
   push <eventId> [--dry-run] upload missing replays, event.json and the index (needs R2 keys)
+  plan <eventId> [--json]   list the files to upload (key, headers, order) for an external uploader; no keys needed
   check <eventId>           confirm the public URLs serve the event (and CORS)
 
 Preview locally: VITE_REPLAY_BASE=/_replays/ pnpm dev (in apps/app).`)
@@ -148,6 +152,34 @@ async function team([id, teamId]) {
   console.log(`team ${teamId}: ${next.name} (${next.short})`)
 }
 
+// Logos copied from a web page often come flattened onto the page colour; the
+// pages draw them on a dark UI, so they must be transparent. Re-encodes the
+// opaque ones and drops logos with nothing in them (the app shows a monogram).
+async function logos([id]) {
+  const event = loadEvent(need(id, 'logos <eventId>'))
+  const { cleanLogoDataUri, logoCoverage } = await import('./lib/logo.mjs')
+  let changed = 0
+  for (const [teamId, t] of Object.entries(event.teams)) {
+    if (!t.logo) {
+      console.log(`${teamId}: no logo`)
+      continue
+    }
+    const before = t.logo
+    const coverage = await logoCoverage(before)
+    if (coverage < 0.02) {
+      delete t.logo
+      console.log(`${teamId}: logo is empty, removed (add it again with team ... --logo=<file>)`)
+      changed++
+      continue
+    }
+    t.logo = await cleanLogoDataUri(before)
+    if (t.logo !== before) changed++
+    console.log(`${teamId}: ok`)
+  }
+  if (changed) saveEvent(event)
+  console.log(changed ? `updated ${changed} logo(s) in ${id}` : 'nothing to change')
+}
+
 function stage([id, stageId]) {
   const event = loadEvent(need(id, 'stage <eventId> <stageId> --type= --name='))
   need(stageId, 'stage <eventId> <stageId> ...')
@@ -164,6 +196,7 @@ function stage([id, stageId]) {
   if (flags.dates) s.dates = flags.dates
   if (s.type === 'swiss') {
     if (flags.teams) s.teams = list(flags.teams)
+    if (flags.size) s.size = num(flags.size)
     if (flags.wins) s.winsToAdvance = num(flags.wins)
     if (flags.losses) s.lossesToEliminate = num(flags.losses)
   } else if (flags.rounds) {
@@ -431,6 +464,49 @@ async function push([id]) {
   )
   if (!dry) writeJson(indexKey(), index)
   console.log(dry ? 'dry run: nothing uploaded' : `published: ${PUBLIC_BASE}${eventKey(id)}`)
+}
+
+// Upload plan for someone else to execute (an uploader that holds the R2 keys
+// but knows nothing about this project). Needs no credentials: compares with
+// the public bucket, merges the event into the public index.json and writes it
+// to the staging dir, then lists each file to upload, in order.
+async function plan([id]) {
+  const event = loadEvent(need(id, 'plan <eventId> [--json]'))
+  const problems = validate(event)
+  if (problems.length) throw new Error(`fix these first:\n  ${problems.join('\n  ')}`)
+
+  const publicHead = async (key) => {
+    const res = await fetch(`${PUBLIC_BASE}${key}?t=${Date.now()}`, { method: 'HEAD' })
+    return res.ok ? Number(res.headers.get('content-length') ?? -1) : null
+  }
+
+  const items = []
+  // Replays first, so the event never points at a file that isn't up yet.
+  for (const ref of replayRefs(event)) {
+    const file = localPath(ref)
+    if (!existsSync(file)) continue
+    const size = statSync(file).size
+    if ((await publicHead(ref)) === size) continue
+    items.push({ file, key: ref, contentType: 'application/octet-stream', cacheControl: CACHE_REPLAY, size })
+  }
+
+  items.push({ file: localPath(eventKey(id)), key: eventKey(id), contentType: 'application/json', cacheControl: CACHE_JSON })
+
+  // Merge into the bucket's current public index so other events are kept.
+  const remote = await readRemote(indexKey())
+  writeJson(indexKey(), upsertIndex(remote ? JSON.parse(remote.toString('utf8')) : null, event))
+  items.push({ file: localPath(indexKey()), key: indexKey(), contentType: 'application/json', cacheControl: CACHE_JSON })
+
+  if (flags.json) {
+    console.log(JSON.stringify({ bucket: BUCKET, files: items.map(({ size, ...rest }) => rest) }, null, 2))
+    return
+  }
+  console.log(`Upload to R2 bucket "${BUCKET}", in this order (overwrite if present):\n`)
+  items.forEach((it, i) => {
+    console.log(`${i + 1}. ${it.file}`)
+    console.log(`   -> key: ${it.key}`)
+    console.log(`   Content-Type: ${it.contentType} | Cache-Control: ${it.cacheControl}`)
+  })
 }
 
 async function check([id]) {

@@ -454,6 +454,8 @@
     "retry": "Повторить",
     "live": "В эфире",
     "swissRound": "Раунд {n}",
+    "swissFinish": "Итог",
+    "awaitingDraw": "Ожидают жеребьёвки",
     "standings": "Таблица",
     "stageEmpty": "Матчи этой стадии ещё не определены.",
     "status": {

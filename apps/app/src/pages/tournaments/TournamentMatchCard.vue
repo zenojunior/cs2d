@@ -4,6 +4,7 @@ import { onClickOutside } from '@vueuse/core'
 import UiIcon from '@/ui/UiIcon.vue'
 import { useI18n } from '@/app/i18n'
 import { prettyMap } from '@/viewer/domain/demoMeta'
+import TeamLogo from './TeamLogo.vue'
 import type { TournamentMapReplay, TournamentMatch, TournamentTeam } from './schema'
 
 // `matches` are the event's other matches, used to label a TBD slot after the
@@ -94,12 +95,7 @@ function play(map: TournamentMapReplay) {
           :class="slot.isWinner ? 'bg-surge-500/10' : ''"
         >
         <template v-if="slot.team">
-          <img
-            :src="slot.team.logo"
-            :alt="slot.team.short"
-            class="h-6 w-6 shrink-0 object-contain"
-            loading="lazy"
-          />
+          <TeamLogo :team="slot.team" class="h-6 w-6" />
           <span
             v-if="slot.team.seed != null"
             class="w-3 shrink-0 text-center font-mono text-[10px] tabular-nums text-ink-600"
@@ -179,13 +175,7 @@ function play(map: TournamentMapReplay) {
                 v-if="m.scoreA != null && m.scoreB != null"
                 class="flex items-center gap-1 font-mono text-xs tabular-nums"
               >
-                <img
-                  v-if="slotA.team"
-                  :src="slotA.team.logo"
-                  :alt="slotA.team.short"
-                  class="h-4 w-4 shrink-0 object-contain"
-                  loading="lazy"
-                />
+                <TeamLogo v-if="slotA.team" :team="slotA.team" class="h-4 w-4" />
                 <span :class="m.scoreA > m.scoreB ? 'font-bold text-surge-400' : 'text-ink-300'">{{
                   m.scoreA
                 }}</span>
@@ -193,13 +183,7 @@ function play(map: TournamentMapReplay) {
                 <span :class="m.scoreB > m.scoreA ? 'font-bold text-surge-400' : 'text-ink-300'">{{
                   m.scoreB
                 }}</span>
-                <img
-                  v-if="slotB.team"
-                  :src="slotB.team.logo"
-                  :alt="slotB.team.short"
-                  class="h-4 w-4 shrink-0 object-contain"
-                  loading="lazy"
-                />
+                <TeamLogo v-if="slotB.team" :team="slotB.team" class="h-4 w-4" />
               </span>
             </div>
             <!-- Play affordance (or "soon" when the replay isn't ready) -->

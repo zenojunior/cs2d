@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import UiIcon from '@/ui/UiIcon.vue'
 import { useI18n } from '@/app/i18n'
+import TeamLogo from './TeamLogo.vue'
 import { useTournamentIndex } from './tournamentSource'
 
 // Landing page listing the tournaments published to the replay storage (most
@@ -72,12 +73,7 @@ const { data: index, loading, error, reload } = useTournamentIndex()
             <span class="text-[11px] font-medium uppercase tracking-wide text-ink-500">{{
               t('tournaments.champion')
             }}</span>
-            <img
-              :src="tourney.champion.logo"
-              :alt="tourney.champion.short"
-              class="ml-auto h-5 w-5 shrink-0 object-contain"
-              loading="lazy"
-            />
+            <TeamLogo :team="tourney.champion" class="ml-auto h-5 w-5" />
             <span class="text-sm font-semibold text-ink-100">{{ tourney.champion.name }}</span>
           </div>
 

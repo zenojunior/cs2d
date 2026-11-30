@@ -75,7 +75,7 @@ export function summarize(event) {
     dates: event.dates,
     ...(event.startDate ? { startDate: event.startDate } : {}),
     ...(event.endDate ? { endDate: event.endDate } : {}),
-    ...(champ ? { champion: { name: champ.name, short: champ.short, logo: champ.logo } } : {}),
+    ...(champ ? { champion: { name: champ.name, short: champ.short, ...(champ.logo ? { logo: champ.logo } : {}) } } : {}),
   }
 }
 
@@ -105,7 +105,8 @@ export function validate(event) {
   for (const [id, team] of Object.entries(event.teams)) {
     if (team.id !== id) err(`team key "${id}" != team.id "${team.id}"`)
     if (!team.name || !team.short) err(`team "${id}" needs name and short`)
-    if (!team.logo?.startsWith('data:image/')) err(`team "${id}" has no inlined logo (run \`team ... --logo=<file>\`)`)
+    // A missing logo is fine (the app shows a monogram); a non-inlined one isn't.
+    if (team.logo != null && !team.logo.startsWith('data:image/')) err(`team "${id}" logo must be a data URI (use \`team ... --logo=<file>\`)`)
   }
   const ids = new Set()
   const allMatchIds = new Set(event.stages.flatMap((s) => s.matches.map((m) => m.id)))
