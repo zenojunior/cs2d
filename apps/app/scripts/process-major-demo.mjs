@@ -1,7 +1,7 @@
 // Parses a raw `.dem` into a compressed `.cs2dv` replay archive, consumed on
-// demand by the Major page's "watch" button. The archive is committed under the
-// repo-root `replays/` folder (NOT public/) so it ships only via GitHub raw,
-// never in the app bundle or the PWA precache. gzip cuts the ~40MB replay JSON
+// demand by the tournament page's "watch" button. The archive goes to the
+// repo-root `replays/` staging dir (NOT public/) and is published to the R2
+// bucket by ops/tournaments, never shipped in the app bundle or PWA precache. gzip cuts the ~40MB replay JSON
 // to ~1.5MB; the browser hydrates it via `importArchive`.
 //
 //   node scripts/process-major-demo.mjs <demPath> <outPath>
