@@ -67,8 +67,13 @@ E=pgl-major-singapore-2026
 
 $T pull $E                                   # start from the bucket's copy
 
-# Teams (logos from any PNG/SVG/WebP; converted and inlined)
+# Teams (logos from any PNG/SVG/WebP; converted and inlined, with a flat
+# white/dark backdrop cut out so they sit on the dark UI)
 $T team $E vitality --name="Team Vitality" --short=VIT --logo="$HOME/logos/vitality.png" --alias="Vitality"
+$T logos $E                                  # make every inlined logo transparent
+
+# Swiss stage with only some teams known yet: --size sets the full field
+$T stage $E stage-3 --type=swiss --name="Stage 3" --teams=vitality,... --size=16
 
 # Stage 1: teams in seed order, then each round's pairings as they are drawn
 $T stage $E stage-1 --teams=vitality,spirit,...
