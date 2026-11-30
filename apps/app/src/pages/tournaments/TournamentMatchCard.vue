@@ -4,9 +4,18 @@ import { onClickOutside } from '@vueuse/core'
 import UiIcon from '@/ui/UiIcon.vue'
 import { useI18n } from '@/app/i18n'
 import { prettyMap } from '@/viewer/domain/demoMeta'
-import type { Tournament, TournamentMapReplay, TournamentMatch, TournamentTeam } from './registry'
+import type { TournamentMapReplay, TournamentMatch, TournamentTeam } from './schema'
 
-const props = defineProps<{ tournament: Tournament; match: TournamentMatch }>()
+// `matches` are the event's other matches, used to label a TBD slot after the
+// match that feeds it.
+const props = defineProps<{
+  teams: Record<string, TournamentTeam>
+  match: TournamentMatch
+  matches: TournamentMatch[]
+  // Narrow columns (Swiss rounds): team tags instead of full names and a
+  // slimmer watch button.
+  compact?: boolean
+}>()
 const emit = defineEmits<{ play: [map: TournamentMapReplay] }>()
 
 const { t } = useI18n()
@@ -16,12 +25,12 @@ const { t } = useI18n()
 type Slot = { team: TournamentTeam | null; placeholder: string; score: number | null; isWinner: boolean }
 
 function feederLabel(source: string | undefined): string {
-  const feeder = source ? props.tournament.matches.find((m) => m.id === source) : undefined
-  return feeder ? t('tournaments.winnerOf', { label: feeder.label }) : t('tournaments.tbd')
+  const feeder = source ? props.matches.find((m) => m.id === source) : undefined
+  return feeder ? t('tournaments.winnerOf', { label: feeder.label ?? feeder.id }) : t('tournaments.tbd')
 }
 
 function buildSlot(teamId: string | null, source: string | undefined, score: number | null, isWinner: boolean): Slot {
-  const team = teamId ? (props.tournament.teams[teamId] ?? null) : null
+  const team = teamId ? (props.teams[teamId] ?? null) : null
   return { team, placeholder: feederLabel(source), score, isWinner }
 }
 
@@ -63,12 +72,12 @@ function play(map: TournamentMapReplay) {
   <div class="rounded-lg border border-ink-800 bg-ink-900/40 p-3">
     <!-- Header: round label, format and date -->
     <div class="mb-2 flex items-center justify-between text-[11px] text-ink-500">
-      <span class="font-mono font-medium uppercase tracking-wide text-ink-400">{{ match.label }}</span>
+      <span class="font-mono font-medium uppercase tracking-wide text-ink-400">{{ match.label ?? '' }}</span>
       <span class="flex items-center gap-2">
         <span class="rounded bg-ink-800/80 px-1.5 py-0.5 font-mono text-ink-300">{{
           t('tournaments.bestOf', { n: match.bestOf })
         }}</span>
-        <span class="flex items-center gap-1">
+        <span v-if="match.date" class="flex items-center gap-1">
           <UiIcon name="calendar" class="h-3 w-3" />
           {{ match.date }}
         </span>
@@ -91,13 +100,16 @@ function play(map: TournamentMapReplay) {
             class="h-6 w-6 shrink-0 object-contain"
             loading="lazy"
           />
-          <span class="w-3 shrink-0 text-center font-mono text-[10px] tabular-nums text-ink-600">{{
-            slot.team.seed
-          }}</span>
+          <span
+            v-if="slot.team.seed != null"
+            class="w-3 shrink-0 text-center font-mono text-[10px] tabular-nums text-ink-600"
+            >{{ slot.team.seed }}</span
+          >
           <span
             class="flex-1 truncate text-sm font-medium"
             :class="slot.isWinner ? 'text-ink-50' : 'text-ink-200'"
-            >{{ slot.team.name }}</span
+            :title="slot.team.name"
+            >{{ compact ? slot.team.short : slot.team.name }}</span
           >
         </template>
         <template v-else>
@@ -125,7 +137,8 @@ function play(map: TournamentMapReplay) {
         :aria-expanded="open"
         :aria-label="hasMaps ? t('tournaments.watch') : t('tournaments.notPlayed')"
         :title="hasMaps ? t('tournaments.watch') : t('tournaments.notPlayed')"
-        class="flex w-20 shrink-0 items-center justify-center rounded-md border border-ink-700 bg-ink-900/60 text-ink-200 transition-colors enabled:hover:bg-ink-800 disabled:cursor-not-allowed disabled:opacity-60"
+        class="flex shrink-0 items-center justify-center rounded-md border border-ink-700 bg-ink-900/60 text-ink-200 transition-colors enabled:hover:bg-ink-800 disabled:cursor-not-allowed disabled:opacity-60"
+        :class="compact ? 'w-12' : 'w-20'"
         @click="open = !open"
       >
         <UiIcon :name="hasMaps ? 'play' : 'clock'" class="h-6 w-6 text-ink-400" />

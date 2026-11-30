@@ -430,8 +430,8 @@
     }
   },
   "tournaments": {
-    "intro": "Revivez les playoffs du Major en 2D, match par match. Les démos sont déjà parsées et hébergées dans le dépôt du projet : cliquez sur regarder et le replay est téléchargé sur le champ.",
-    "listIntro": "Revivez les playoffs des Majors CS2 en 2D, match par match. Choisissez un tournoi ci-dessous.",
+    "intro": "Revoyez le Major en 2D, phase par phase. Les démos sont déjà analysées : cliquez sur regarder et le replay se télécharge aussitôt.",
+    "listIntro": "Revoyez les Majors CS2 en 2D, match par match. Choisissez un tournoi ci-dessous.",
     "majorBadge": "Major",
     "champion": "Champion",
     "viewBracket": "Voir le tableau",
@@ -448,7 +448,18 @@
     "notPlayed": "Disponible après le match",
     "watch": "Regarder",
     "pickMap": "Choisissez une map",
-    "soon": "Bientôt"
+    "soon": "Bientôt",
+    "loading": "Chargement des tournois…",
+    "loadError": "Impossible de charger les données du tournoi.",
+    "retry": "Réessayer",
+    "live": "En direct",
+    "swissRound": "Ronde {n}",
+    "standings": "Classement",
+    "stageEmpty": "Les matchs de cette phase ne sont pas encore définis.",
+    "status": {
+      "advanced": "Qualifié",
+      "eliminated": "Éliminé"
+    }
   },
   "landing": {
     "cta": "Ouvrir l'app",

@@ -5,22 +5,25 @@
  *   - an absolute URL (`https://…`)           — used verbatim (already-shared links)
  *   - a host-absolute path (`/replays/x.json`) — used verbatim (public previews)
  *   - a bare relative ref (`major-cologne-2026/qf1-nuke.cs2dv`)
- *       resolved against the replay base, which differs per environment:
- *         dev:  `/_replays/`  — served from the repo `replays/` dir by a Vite
- *               middleware (the files live outside `public/`, see vite.config)
- *         prod: the open-source repo's raw.githubusercontent endpoint
+ *       resolved against the replay storage (public Cloudflare R2 bucket,
+ *       `https://replays.cs2d.app/`). `VITE_REPLAY_BASE` overrides it, e.g.
+ *       `/_replays/` to preview the local `replays/` staging dir, which a Vite
+ *       middleware serves in dev (see vite.config and ops/tournaments).
  *
- * So a short relative ref resolves the same locally and in production:
+ * So a short relative ref resolves the same everywhere:
  *   ?replay=major-cologne-2026/qf1-nuke.cs2dv
  */
 import { importArchive } from '@/viewer/ingest/demoArchive'
 import type { Replay, ReplayComment, VoiceData } from '@/viewer/domain/schema'
 
-const RAW_BASE =
-  'https://raw.githubusercontent.com/zenojunior/cs2d/main/replays/'
+/** Public, credential-free base of the replay storage (R2 custom domain). */
+const STORAGE_BASE = 'https://replays.cs2d.app/'
 
-/** Base every relative replay ref is resolved against (dev serves from disk). */
-export const REPLAY_BASE = import.meta.env.DEV ? '/_replays/' : RAW_BASE
+/**
+ * Base every relative replay ref (and the tournament data) is resolved
+ * against. Always ends with a slash.
+ */
+export const REPLAY_BASE = (import.meta.env.VITE_REPLAY_BASE || STORAGE_BASE).replace(/\/?$/, '/')
 
 /** Turns a `?replay=` ref into an absolute (or host-absolute) URL. */
 export function resolveReplayRef(ref: string): string {

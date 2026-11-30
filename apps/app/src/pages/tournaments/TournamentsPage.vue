@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import UiIcon from '@/ui/UiIcon.vue'
 import { useI18n } from '@/app/i18n'
-import { TOURNAMENTS } from './registry'
+import { useTournamentIndex } from './tournamentSource'
 
-// Landing page listing the showcase tournaments (most recent first). Each card
-// links to its playoffs bracket at /tournaments/:year/:slug.
+// Landing page listing the tournaments published to the replay storage (most
+// recent first). Each card links to its stages at /tournaments/:year/:slug.
 const { t } = useI18n()
+const { data: index, loading, error, reload } = useTournamentIndex()
 </script>
 
 <template>
@@ -15,10 +16,23 @@ const { t } = useI18n()
       <h1 class="text-2xl font-semibold text-ink-50 sm:text-3xl">{{ t('shell.tournaments') }}</h1>
       <p class="mt-3 max-w-2xl text-sm leading-relaxed text-ink-300">{{ t('tournaments.listIntro') }}</p>
 
+      <!-- Loading / error -->
+      <p v-if="loading && !index" class="mt-10 text-sm text-ink-400">{{ t('tournaments.loading') }}</p>
+      <div v-else-if="error && !index" class="mt-10 flex flex-wrap items-center gap-3 text-sm text-ink-300">
+        <span>{{ t('tournaments.loadError') }}</span>
+        <button
+          type="button"
+          class="rounded-md border border-ink-700 px-2.5 py-1 text-xs font-medium text-ink-200 hover:bg-ink-800"
+          @click="reload"
+        >
+          {{ t('tournaments.retry') }}
+        </button>
+      </div>
+
       <!-- Tournament cards -->
-      <div class="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div v-if="index" class="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <RouterLink
-          v-for="tourney in TOURNAMENTS"
+          v-for="tourney in index.tournaments"
           :key="`${tourney.year}-${tourney.slug}`"
           :to="`/tournaments/${tourney.year}/${tourney.slug}`"
           class="group flex flex-col rounded-xl border border-ink-800 bg-ink-900/40 p-5 transition-colors hover:border-ink-600 hover:bg-ink-900/70"
@@ -29,6 +43,13 @@ const { t } = useI18n()
               class="rounded bg-surge-500/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-surge-400"
               >{{ t('tournaments.majorBadge') }}</span
             >
+            <span
+              v-if="tourney.status === 'live'"
+              class="flex items-center gap-1.5 rounded bg-red-500/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-red-400"
+            >
+              <span class="h-1.5 w-1.5 animate-pulse rounded-full bg-red-400" />
+              {{ t('tournaments.live') }}
+            </span>
             <span class="ml-auto font-mono text-xs text-ink-500">{{ tourney.year }}</span>
           </div>
 
@@ -44,7 +65,7 @@ const { t } = useI18n()
 
           <!-- Champion -->
           <div
-            v-if="tourney.champion && tourney.teams[tourney.champion]"
+            v-if="tourney.champion"
             class="mt-4 flex items-center gap-2 rounded-lg bg-ink-800/50 px-3 py-2"
           >
             <UiIcon name="trophy" class="h-4 w-4 shrink-0 text-surge-400" />
@@ -52,14 +73,12 @@ const { t } = useI18n()
               t('tournaments.champion')
             }}</span>
             <img
-              :src="tourney.teams[tourney.champion].logo"
-              :alt="tourney.teams[tourney.champion].short"
+              :src="tourney.champion.logo"
+              :alt="tourney.champion.short"
               class="ml-auto h-5 w-5 shrink-0 object-contain"
               loading="lazy"
             />
-            <span class="text-sm font-semibold text-ink-100">{{
-              tourney.teams[tourney.champion].name
-            }}</span>
+            <span class="text-sm font-semibold text-ink-100">{{ tourney.champion.name }}</span>
           </div>
 
           <span

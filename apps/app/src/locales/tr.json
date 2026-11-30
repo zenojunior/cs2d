@@ -430,8 +430,8 @@
     }
   },
   "tournaments": {
-    "intro": "Major playoff'larını 2D olarak, maç maç yeniden izleyin. Demo'lar zaten işlenmiş ve proje deposunda hazır: izle'ye basın, replay anında indirilsin.",
-    "listIntro": "CS2 Major playofflarını 2D olarak, maç maç yeniden izleyin. Aşağıdan bir turnuva seçin.",
+    "intro": "Major'ı 2D olarak aşama aşama yeniden izleyin. Demolar zaten işlendi: izle'ye basın, tekrar hemen indirilsin.",
+    "listIntro": "CS2 Major'larını 2D olarak maç maç yeniden izleyin. Aşağıdan bir turnuva seçin.",
     "majorBadge": "Major",
     "champion": "Şampiyon",
     "viewBracket": "Eşleşmeleri gör",
@@ -448,7 +448,18 @@
     "notPlayed": "Maçtan sonra erişilebilir",
     "watch": "İzle",
     "pickMap": "Bir harita seçin",
-    "soon": "Yakında"
+    "soon": "Yakında",
+    "loading": "Turnuvalar yükleniyor…",
+    "loadError": "Turnuva verileri yüklenemedi.",
+    "retry": "Tekrar dene",
+    "live": "Canlı",
+    "swissRound": "{n}. tur",
+    "standings": "Puan durumu",
+    "stageEmpty": "Bu aşamanın maçları henüz belirlenmedi.",
+    "status": {
+      "advanced": "Yükseldi",
+      "eliminated": "Elendi"
+    }
   },
   "landing": {
     "cta": "Uygulamayı aç",

@@ -1,0 +1,6 @@
+# Credentials and local tool state: never commit.
+.env
+.env.*
+!.env.example
+.dev.vars
+.wrangler/

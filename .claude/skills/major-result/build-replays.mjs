@@ -1,7 +1,8 @@
-// Turns a folder of HLTV `.dem` files (one major match, one or more maps, some
-// maps split into p1/p2 halves) into the committed `.cs2dv` replays for a bracket
-// slot, then prints a JSON summary the skill uses to update the scoreboard in
-// `apps/app/src/pages/tournaments/data/major-cologne-2026.ts`.
+// Turns a folder of HLTV `.dem` files (one match, one or more maps, some maps
+// split into p1/p2 halves) into `.cs2dv` replays under the staging dir
+// `replays/<dir>/<slot>-<map>.cs2dv`, then prints a JSON summary (maps, team
+// names, scores). Called by `ops/tournaments/cli.mjs ingest`, which fills the
+// event's scores from that summary; not meant to be run by hand.
 //
 //   node .claude/skills/major-result/build-replays.mjs <slot> <demDir> [--dir=major-cologne-2026]
 //   e.g. node .claude/skills/major-result/build-replays.mjs qf4 ~/Downloads/falcons-vs-vitality
