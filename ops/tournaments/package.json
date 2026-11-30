@@ -1,0 +1,13 @@
+{
+  "name": "@cs2d/tournaments-ops",
+  "private": true,
+  "type": "module",
+  "description": "Local scripts that publish tournament data and replays to the public R2 bucket. Needs R2 keys in ops/tournaments/.env (never committed).",
+  "scripts": {
+    "t": "node cli.mjs"
+  },
+  "dependencies": {
+    "node-unrar-js": "^2.0.2",
+    "sharp": "~0.35.5"
+  }
+}
