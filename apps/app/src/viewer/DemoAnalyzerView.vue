@@ -273,9 +273,9 @@ async function handleFile(file: File) {
     await onImportArchive(file)
     return
   }
-  // Accept a raw .dem or a supported archive (.gz / .zip / .zst); the worker
+  // Accept a raw .dem or a supported archive (.gz / .zip / .zst / .bz2); the worker
   // detects the actual format by magic bytes and decompresses if needed.
-  if (!/\.(dem|gz|zip|zst)$/i.test(file.name)) {
+  if (!/\.(dem|gz|zip|zst|bz2)$/i.test(file.name)) {
     parser.reset()
     return
   }
@@ -700,7 +700,7 @@ function onImportInput(e: Event) {
             <input
               ref="input"
               type="file"
-              accept=".dem,.gz,.zip,.zst,.cs2dv"
+              accept=".dem,.gz,.zip,.zst,.bz2,.cs2dv"
               class="hidden"
               @change="onInput"
               @click.stop

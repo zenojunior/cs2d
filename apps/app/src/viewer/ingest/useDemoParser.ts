@@ -66,7 +66,7 @@ export function useDemoParser() {
   }
 
   /**
-   * Decompresses the upload (`.gz` / `.zip` / `.zst`) in a dedicated worker that
+   * Decompresses the upload (`.gz` / `.zip` / `.zst` / `.bz2`) in a dedicated worker that
    * is terminated as soon as it returns the raw `.dem`. This reclaims the
    * grow-only WASM memory the zstd decoder allocates (~640MB for a large demo)
    * before the parser runs, so big `.zst` demos don't exhaust the worker's

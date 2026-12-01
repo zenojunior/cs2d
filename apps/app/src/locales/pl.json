@@ -71,7 +71,7 @@
     "homeTitle": "Przeglądarka powtórek 2D do dem Counter-Strike 2"
   },
   "tabs": {
-    "replay": "Powtórka 2D",
+    "replay": "Powtórka",
     "heatmaps": "Heatmapy",
     "grenades": "Granaty",
     "utilities": "Utility",
@@ -122,7 +122,7 @@
     "subtitleB": " z CS2 i obejrzyj mecz ponownie w 2D, runda po rundzie. Wszystko działa lokalnie, w Twojej przeglądarce.",
     "dragHere": "Upuść tutaj swoje demo z CS2",
     "orClick": "lub kliknij, aby wybrać",
-    "formatHint": ".dem, .gz, .zip lub .zst (CS2) · przetwarzane po stronie klienta",
+    "formatHint": ".dem, .gz, .zip, .zst lub .bz2 (CS2) · przetwarzane po stronie klienta",
     "errorTitle": "Nie udało się odczytać tego dema.",
     "recentTitle": "Ostatnio analizowane",
     "recentNote": "Historia jest zapisywana tylko w Twojej przeglądarce. Ponowne otwarcie dema nie wgrywa go na nowo.",
@@ -472,7 +472,7 @@
     "showcaseAlt": "Replay 2D meczu CS2 na radarze Dust2",
     "howTitle": "Jak to działa",
     "step1Title": "1. Dodaj demo",
-    "step1Body": "Przeciągnij plik .dem (lub .gz, .zip, .zst) ze swojego meczu do aplikacji.",
+    "step1Body": "Przeciągnij plik .dem (lub .gz, .zip, .zst, .bz2) ze swojego meczu do aplikacji.",
     "step2Title": "2. Przetwarzamy je na miejscu",
     "step2Body": "Parser w Rust/WebAssembly czyta demo w Twojej przeglądarce. Nic nie opuszcza Twojego komputera.",
     "step3Title": "3. Oglądaj i analizuj",

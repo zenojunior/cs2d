@@ -7,16 +7,16 @@
  *   - `.dem.gz`   gzip — native `DecompressionStream` (Faceit serves these)
  *   - `.zip`      zip container — first `.dem` entry, via fflate
  *   - `.dem.zst`  zstandard — via the libzstd WASM build (`@bokuweb/zstd-wasm`)
+ *   - `.dem.bz2`  bzip2 — via `seek-bzip` (see `bunzip2.ts`); Valve matchmaking
+ *                 replays come in this format
  *
  * We use the reference libzstd (compiled to WASM) rather than the pure-JS
  * `fzstd`, which has a Huffman-table decoding bug that rejects some perfectly
  * valid demos (e.g. large GOTV `.dem.zst`) with "invalid zstd data".
- *
- * bzip2 (`.dem.bz2`) is intentionally not supported yet (no native API and a
- * heavier dependency); it fails with a clear, actionable message.
  */
 import { unzipSync } from 'fflate'
 import { init as zstdInitRaw, decompress as zstdDecompress } from '@bokuweb/zstd-wasm'
+import { bunzip2 } from '@/viewer/ingest/bunzip2'
 
 // The bundled types resolve to the Node build's `init()` (no args), but the web
 // build accepts an explicit wasm path — re-type it so we can pass our own URL.
@@ -90,9 +90,7 @@ export async function toRawDemo(input: Uint8Array): Promise<Uint8Array> {
   if (startsWith(input, GZIP)) return gunzip(input)
   if (startsWith(input, ZSTD)) return unzstd(input)
   if (startsWith(input, ZIP)) return pickDemFromZip(input)
-  if (startsWith(input, BZIP2)) {
-    throw new Error('Demos .bz2 ainda não são suportadas. Descomprima para .dem antes de enviar.')
-  }
+  if (startsWith(input, BZIP2)) return bunzip2(input)
   // Anything else is assumed to be a raw demo (PBDEMS2 / HL2DEMO).
   return input
 }

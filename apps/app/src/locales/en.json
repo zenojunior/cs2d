@@ -71,7 +71,7 @@
     "homeTitle": "2D replay viewer for Counter-Strike 2 demos"
   },
   "tabs": {
-    "replay": "2D Replay",
+    "replay": "Replay",
     "heatmaps": "Heatmaps",
     "grenades": "Grenades",
     "utilities": "Utilities",
@@ -122,7 +122,7 @@
     "subtitleB": " file from CS2 and rewatch the match in 2D, round by round. Everything runs locally, in your browser.",
     "dragHere": "Drop your CS2 demo here",
     "orClick": "or click to choose",
-    "formatHint": ".dem, .gz, .zip or .zst (CS2) · processed on the client",
+    "formatHint": ".dem, .gz, .zip, .zst or .bz2 (CS2) · processed on the client",
     "errorTitle": "Could not read this demo.",
     "recentTitle": "Recently analyzed",
     "recentNote": "History is kept only in your browser. Reopening a demo does not re-upload it.",
@@ -472,7 +472,7 @@
     "showcaseAlt": "2D replay of a CS2 match on the Dust2 radar",
     "howTitle": "How it works",
     "step1Title": "1. Add your demo",
-    "step1Body": "Drag the .dem file (or .gz, .zip, .zst) from your match into the app.",
+    "step1Body": "Drag the .dem file (or .gz, .zip, .zst, .bz2) from your match into the app.",
     "step2Title": "2. We process it right here",
     "step2Body": "A Rust/WebAssembly parser reads the demo in your browser. Nothing leaves your machine.",
     "step3Title": "3. Review and analyze",

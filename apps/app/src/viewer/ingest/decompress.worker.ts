@@ -1,6 +1,6 @@
 /**
  * Throwaway Web Worker that turns an uploaded file into the raw `.dem` bytes
- * (decompressing `.gz` / `.zip` / `.zst` as needed). It runs in its own worker
+ * (decompressing `.gz` / `.zip` / `.zst` / `.bz2` as needed). It runs in its own worker
  * so that, once the caller terminates it, the WebAssembly linear memory grown
  * by the zstd decoder — which can reach ~640MB for a large demo and never
  * shrinks — is fully reclaimed before the parser runs. Keeping decompression in

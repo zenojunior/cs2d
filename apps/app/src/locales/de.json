@@ -71,7 +71,7 @@
     "homeTitle": "2D-Replay-Viewer für Counter-Strike-2-Demos"
   },
   "tabs": {
-    "replay": "2D-Replay",
+    "replay": "Replay",
     "heatmaps": "Heatmaps",
     "grenades": "Granaten",
     "utilities": "Utilities",
@@ -122,7 +122,7 @@
     "subtitleB": "-Datei aus CS2 hoch und sieh dir das Match in 2D an, Runde für Runde. Alles läuft lokal in deinem Browser.",
     "dragHere": "Lege deine CS2-Demo hier ab",
     "orClick": "oder klicke zum Auswählen",
-    "formatHint": ".dem, .gz, .zip oder .zst (CS2) · clientseitig verarbeitet",
+    "formatHint": ".dem, .gz, .zip, .zst oder .bz2 (CS2) · clientseitig verarbeitet",
     "errorTitle": "Diese Demo konnte nicht gelesen werden.",
     "recentTitle": "Kürzlich analysiert",
     "recentNote": "Der Verlauf wird nur in deinem Browser gespeichert. Eine Demo erneut zu öffnen lädt sie nicht erneut hoch.",
@@ -472,7 +472,7 @@
     "showcaseAlt": "2D-Replay eines CS2-Matches auf dem Dust2-Radar",
     "howTitle": "So funktioniert's",
     "step1Title": "1. Demo hinzufügen",
-    "step1Body": "Ziehe die .dem-Datei (oder .gz, .zip, .zst) deines Matches in die App.",
+    "step1Body": "Ziehe die .dem-Datei (oder .gz, .zip, .zst, .bz2) deines Matches in die App.",
     "step2Title": "2. Verarbeitung direkt hier",
     "step2Body": "Ein Rust/WebAssembly-Parser liest die Demo in deinem Browser. Nichts verlässt deinen Rechner.",
     "step3Title": "3. Ansehen und analysieren",
