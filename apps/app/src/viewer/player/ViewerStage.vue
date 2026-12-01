@@ -228,10 +228,10 @@ const { exporting, exportError, exportReplay } = useReplayExport({
 // Advanced options persist across sessions (localStorage).
 const autoZoom = useLocalStorage('viewer.advanced.autoZoom', false)
 const lowQualityEffects = useLocalStorage('viewer.advanced.lowQualityEffects', false)
-// 2D / 3D view switch (3D = three.js, experimental). The preference persists, but 3D
-// is only offered for maps that have an exported mesh (the calibrated ones) and
-// where WebGL works; without it the stage stays in 2D whatever the stored preference.
-const view3dPref = useLocalStorage('viewer.advanced.view3d', false)
+// 2D / 3D view switch (3D = three.js, experimental). Every replay opens in 2D: the
+// choice is not persisted. 3D is only offered for maps that have an exported mesh
+// (the calibrated ones) and where WebGL works.
+const view3dPref = ref(false)
 const webglOk = ref(webglSupported())
 const has3d = computed(
   () => webglOk.value && !!r.replay.value?.map && r.replay.value.map in MAP_CALIBRATION,
