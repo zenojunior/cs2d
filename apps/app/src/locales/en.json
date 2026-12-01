@@ -71,7 +71,7 @@
     "homeTitle": "2D replay viewer for Counter-Strike 2 demos"
   },
   "tabs": {
-    "replay": "2D Replay",
+    "replay": "Replay",
     "heatmaps": "Heatmaps",
     "grenades": "Grenades",
     "utilities": "Utilities",
