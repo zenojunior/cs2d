@@ -74,7 +74,17 @@ export function useReplay() {
   const round = computed<Round | null>(() => replay.value?.rounds[roundIndex.value] ?? null)
   const frameCount = computed(() => round.value?.frames.length ?? 0)
 
-  /** Positions interpolated between the base sample and the next. */
+  /** Each player's side in the current round (constant within the round). Read
+   * from the live frames so the pistol round's post-knife side swap doesn't
+   * invert CT/T (see `roundSides`). */
+  const sideById = computed(() =>
+    round.value ? roundSides(round.value) : new Map<string, Side>(),
+  )
+
+  /** Positions interpolated between the base sample and the next. The side is the
+   * round's (`sideById`), not the sample's: around a side swap (pistol round's
+   * freeze, halftime break) the samples carry the other half's sides, which would
+   * put players on the wrong team versus the comms audio and the timeline. */
   const players = computed<PlayerState[]>(() => {
     const frames = round.value?.frames
     if (!frames || !frames.length) return []
@@ -85,6 +95,7 @@ export function useReplay() {
       const q = next.get(p.steamId) ?? p
       return {
         ...p,
+        side: sideById.value.get(p.steamId) ?? p.side,
         x: lerp(p.x, q.x, frac.value),
         y: lerp(p.y, q.y, frac.value),
         yaw: lerpAngle(p.yaw, q.yaw, frac.value),
@@ -199,13 +210,6 @@ export function useReplay() {
     for (const p of replay.value?.players ?? []) map.set(p.steamId, p)
     return map
   })
-
-  /** Each player's side in the current round (constant within the round). Read
-   * from the live frames so the pistol round's post-knife side swap doesn't
-   * invert CT/T (see `roundSides`). */
-  const sideById = computed(() =>
-    round.value ? roundSides(round.value) : new Map<string, Side>(),
-  )
 
   /**
    * Leading pre-game rounds: the knife round (FACEIT/scrims open with one to

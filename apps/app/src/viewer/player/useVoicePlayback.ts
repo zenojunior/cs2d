@@ -9,6 +9,9 @@ import type { Round, Side, VoiceData } from '@/viewer/domain/schema'
  * packets into one `AudioBuffer` per speaker, aligned to round time, and play them
  * routing volume per team (CT/T buses).
  *
+ * Individual players can also be muted or have their volume adjusted: each source
+ * goes through its own gain node, so changes are instant and need no re-decode.
+ *
  * Audio and mute are per team: each side starts muted and the user enables the
  * team they want to hear (the first click also starts the `AudioContext`, required
  * by the autoplay policy).
@@ -25,6 +28,16 @@ const TALKING_WINDOW = 0.2
 const WAVE_BINS = 160
 /** Dynamic range (dB) shown in the waveform: the N loudest dB of the round. */
 const WAVE_DYN_DB = 35
+/** Max volume of a single player: above 1 it boosts a quiet mic. */
+export const MAX_PLAYER_VOLUME = 2
+/** Bars of the talking indicator (HUD). */
+export const TALK_BARS = 4
+/** Loudness envelope step (s); each bar shows one step, the newest first. */
+const ENV_STEP = 0.04
+/** Dynamic range (dB) of the bars, below the player's own loudest moment. */
+const ENV_DYN_DB = 30
+/** Reference floor (dB), so a mic with only faint noise doesn't fill the bars. */
+const ENV_MIN_PEAK_DB = -45
 
 /**
  * `OpusHead` header (19 bytes) that `AudioDecoder` expects as `description` for
@@ -57,6 +70,28 @@ interface VoicePlaybackOptions {
 interface PlayerVoice {
   steamId: string
   buffer: AudioBuffer
+  /** Loudness (0 to 1) per `ENV_STEP`, relative to this player's own peak. */
+  envelope: Float32Array
+}
+
+/** Loudness envelope of a decoded track. Normalized per player, so quiet and loud
+ *  mics move the bars alike. */
+function loudnessEnvelope(pcm: Float32Array, sampleRate: number): Float32Array {
+  const step = Math.round(ENV_STEP * sampleRate)
+  const env = new Float32Array(Math.ceil(pcm.length / step))
+  let peak = ENV_MIN_PEAK_DB
+  for (let i = 0; i < env.length; i++) {
+    const start = i * step
+    const end = Math.min(start + step, pcm.length)
+    let sum = 0
+    for (let j = start; j < end; j++) sum += pcm[j] * pcm[j]
+    env[i] = 10 * Math.log10(sum / (end - start) + 1e-12)
+    if (env[i] > peak) peak = env[i]
+  }
+  for (let i = 0; i < env.length; i++) {
+    env[i] = Math.max(0, 1 + (env[i] - peak) / ENV_DYN_DB)
+  }
+  return env
 }
 
 export function useVoicePlayback(opts: VoicePlaybackOptions) {
@@ -90,6 +125,17 @@ export function useVoicePlayback(opts: VoicePlaybackOptions) {
   const decoding = ref(false)
   const roundVoices = shallowRef<PlayerVoice[]>([])
   const sources = new Map<string, AudioBufferSourceNode>()
+  /** Gain of each playing source (see `playerGain`). */
+  const playerGains = new Map<string, GainNode>()
+  /** steamIds muted individually. Replaced on every change, never mutated. */
+  const mutedPlayers = shallowRef<ReadonlySet<string>>(new Set())
+  /** Volume per player (0 to `MAX_PLAYER_VOLUME`); absent = 1. Kept while muted, so
+   *  unmuting restores it. Replaced on every change, never mutated. */
+  const playerVolumes = shallowRef<ReadonlyMap<string, number>>(new Map())
+  /** steamIds with recorded voice, i.e. the ones worth offering a mute for. */
+  const voicePlayers = computed<ReadonlySet<string>>(
+    () => new Set(voice.value?.tracks.filter((t) => t.packets.length).map((t) => t.steamId)),
+  )
   // Sync anchor: audio position = anchorT + (ctx.now - anchorCtx)*speed.
   let anchorCtx = 0
   let anchorT = 0
@@ -189,7 +235,8 @@ export function useVoicePlayback(opts: VoicePlaybackOptions) {
   /**
    * Voice amplitude envelope for the current round, per team, for the timeline
    * waveform. Uses each packet's `voice_level` (dB), normalized by a dynamic window
-   * (the loudest WAVE_DYN_DB dB of the round). Independent of decode/mute.
+   * (the loudest WAVE_DYN_DB dB of the round). Independent of decode and of the
+   * comms mute; individually muted players are left out.
    */
   const roundWaveform = computed<{ ct: number[]; t: number[] } | null>(() => {
     const r = round.value
@@ -211,6 +258,7 @@ export function useVoicePlayback(opts: VoicePlaybackOptions) {
       const side = sideById.value.get(track.steamId)
       if (side !== 'CT' && side !== 'T') continue
       const arr = side === 'CT' ? ctDb : tDb
+      const isMuted = mutedPlayers.value.has(track.steamId)
       for (const p of track.packets) {
         if (p.tick < fs || p.tick > pe) continue
         const level = p.level
@@ -218,7 +266,8 @@ export function useVoicePlayback(opts: VoicePlaybackOptions) {
         any = true
         const frac = (p.tick - fs) / tr / dur
         const bin = Math.min(n - 1, Math.max(0, Math.floor(frac * n)))
-        if (level > arr[bin]) arr[bin] = level
+        // Muted players still count for the scale, so the other bars don't jump.
+        if (!isMuted && level > arr[bin]) arr[bin] = level
         if (level > maxDb) maxDb = level
       }
     }
@@ -316,7 +365,7 @@ export function useVoicePlayback(opts: VoicePlaybackOptions) {
 
       const buffer = audio.createBuffer(1, totalSamples, sr)
       buffer.copyToChannel(pcm, 0)
-      result.push({ steamId: track.steamId, buffer })
+      result.push({ steamId: track.steamId, buffer, envelope: loudnessEnvelope(pcm, sr) })
     }
     if (token !== decodeToken) return
     roundVoices.value = result
@@ -340,6 +389,8 @@ export function useVoicePlayback(opts: VoicePlaybackOptions) {
       }
     }
     sources.clear()
+    for (const gain of playerGains.values()) gain.disconnect()
+    playerGains.clear()
   }
 
   /** (Re)starts the sources at the viewer's current offset, routed per team. */
@@ -357,7 +408,11 @@ export function useVoicePlayback(opts: VoicePlaybackOptions) {
       const src = ctx.createBufferSource()
       src.buffer = pv.buffer
       src.playbackRate.value = speed.value
-      src.connect(bus[side])
+      const gain = ctx.createGain()
+      gain.gain.value = playerGain(pv.steamId)
+      src.connect(gain)
+      gain.connect(bus[side])
+      playerGains.set(pv.steamId, gain)
       src.start(ctx.currentTime, offset)
       sources.set(pv.steamId, src)
     }
@@ -367,6 +422,26 @@ export function useVoicePlayback(opts: VoicePlaybackOptions) {
   function audioPos(): number {
     if (!ctx) return 0
     return anchorT + (ctx.currentTime - anchorCtx) * speed.value
+  }
+
+  /** Round time (s) being heard right now. The audio may drift from the viewer
+   *  clock by up to `DRIFT_THRESHOLD` and leaves the speakers a bit late, so while
+   *  it plays we follow the audio itself; otherwise (paused) the viewer clock. */
+  function heardT(): number {
+    const t = currentT.value
+    if (!ctx || ctx.state !== 'running' || !sources.size) return t
+    return audioPos() - (ctx.outputLatency || 0) * speed.value
+  }
+
+  /** Heights (0 to 1) of a player's talking bars: the last `TALK_BARS` loudness
+   *  steps, so the voice ripples across them. Null when not decoded. Reactive to
+   *  the viewer clock. */
+  function talkLevels(steamId: string): number[] | null {
+    const now = heardT()
+    const pv = roundVoices.value.find((v) => v.steamId === steamId)
+    if (!pv) return null
+    const idx = Math.floor(now / ENV_STEP)
+    return Array.from({ length: TALK_BARS }, (_, i) => pv.envelope[idx - i] ?? 0)
   }
 
   // Drift correction: cheap, on every currentT change.
@@ -426,6 +501,36 @@ export function useVoicePlayback(opts: VoicePlaybackOptions) {
     applyVolumes()
   }
 
+  /** Effective gain of a player, on top of the team balance and master volume. */
+  function playerGain(steamId: string): number {
+    return mutedPlayers.value.has(steamId) ? 0 : (playerVolumes.value.get(steamId) ?? 1)
+  }
+
+  function applyPlayerGain(steamId: string) {
+    const gain = playerGains.get(steamId)
+    if (gain) gain.gain.value = playerGain(steamId)
+  }
+
+  /** Mutes/unmutes a single player. */
+  function togglePlayerMute(steamId: string) {
+    const next = new Set(mutedPlayers.value)
+    if (!next.delete(steamId)) next.add(steamId)
+    mutedPlayers.value = next
+    applyPlayerGain(steamId)
+  }
+
+  /** Sets a single player's volume. Zero mutes and keeps the previous level;
+   *  anything above it unmutes. */
+  function setPlayerVolume(steamId: string, value: number) {
+    const v = Math.max(0, Math.min(MAX_PLAYER_VOLUME, value))
+    // Dragging down to zero passes through tiny levels: don't restore those, or
+    // unmuting would sound like it did nothing.
+    const next = v > 0 ? v : (playerVolumes.value.get(steamId) ?? 1) <= 0.1 ? 1 : null
+    if (next !== null) playerVolumes.value = new Map(playerVolumes.value).set(steamId, next)
+    if (v > 0 === mutedPlayers.value.has(steamId)) togglePlayerMute(steamId)
+    else applyPlayerGain(steamId)
+  }
+
   /** CT<->T balance (-1 to 1). */
   function setBalance(value: number) {
     balance.value = Math.max(-1, Math.min(1, value))
@@ -459,9 +564,15 @@ export function useVoicePlayback(opts: VoicePlaybackOptions) {
     balance,
     masterVolume,
     mutedSides,
+    mutedPlayers,
+    playerVolumes,
+    voicePlayers,
     talking,
+    talkLevels,
     roundWaveform,
     toggleMute,
+    togglePlayerMute,
+    setPlayerVolume,
     setBalance,
     setMasterVolume,
   }

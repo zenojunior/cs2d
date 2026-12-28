@@ -35,6 +35,7 @@ app/router.ts          `/` landing (first visit only) · `/app/*` is the analyze
        │    ViewerRoster / ViewerScoreboard / ViewerKillfeed / ViewerChat
        │    useReplay            playback clock, tick state, speed
        │    useVoicePlayback / voiceCodec   in-game comms audio
+       │    TalkingBars          bars next to a talking player in the roster
        │
        ├─ analysis/              stat tabs computed from the Replay, one folder
        │    │                     per top-level tab + shared/ for cross-tab parts

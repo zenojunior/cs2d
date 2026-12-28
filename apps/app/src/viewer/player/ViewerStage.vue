@@ -100,6 +100,15 @@ const audio = useVoicePlayback({
 
 // Only show the comms control when the demo carried voice.
 const hasVoice = computed(() => (props.voice?.tracks?.length ?? 0) > 0)
+// Players that can be muted individually (none when the browser can't play comms).
+const mutablePlayers = computed(() =>
+  audio.supported ? audio.voicePlayers.value : new Set<string>(),
+)
+// The map's mic only shows for players the user can hear (team mute is handled
+// there). The roster also shows individually muted players talking, in gray.
+const talkingAudible = computed(
+  () => new Set([...audio.talking.value].filter((id) => !audio.mutedPlayers.value.has(id))),
+)
 
 // Grenades live on their own tab now; this lets that tab seek the replay to a
 // throw (round + instant) and switch back here. currentT recomputes to ~0 after
@@ -166,6 +175,27 @@ const {
   onDropComment: commentFlow.onDropComment,
   toggleFollow,
 })
+
+// Runs before the map/roster handlers (capture): whatever was right-clicked sets its
+// own target, so one that sets none doesn't inherit the previous click's.
+function resetContext() {
+  onContextComment(null)
+  onContextTarget(null)
+}
+/** Right-click on a roster card: same menu as right-clicking the player on the map. */
+function onRosterContext(steamId: string, e: MouseEvent) {
+  const p = r.players.value.find((pl) => pl.steamId === steamId)
+  if (!p) return
+  onContextTarget({
+    x: p.x,
+    y: p.y,
+    z: p.z ?? 0,
+    yaw: p.yaw,
+    anchor: { kind: 'player', steamId },
+    vx: e.clientX,
+    vy: e.clientY,
+  })
+}
 
 const stageEl = ref<HTMLElement | null>(null)
 
@@ -342,7 +372,11 @@ defineExpose({ pause: r.pause, jumpToThrow, roundIndex: r.roundIndex })
 <template>
   <ContextMenu v-if="r.replay.value">
     <ContextMenuTrigger as-child>
-      <div ref="stageEl" class="relative h-full w-full select-none bg-ink-950">
+      <div
+        ref="stageEl"
+        class="relative h-full w-full select-none bg-ink-950"
+        @contextmenu.capture="resetContext"
+      >
         <!-- Fullscreen map (zoom/pan) -->
         <ViewerMap3D
           v-if="view3d"
@@ -365,7 +399,7 @@ defineExpose({ pause: r.pause, jumpToThrow, roundIndex: r.roundIndex })
       :calibration="calibration"
       :players-by-id="r.playersById.value"
       :bomb-blink="r.bombBlink.value"
-      :talking="audio.talking.value"
+      :talking="talkingAudible"
       :muted="audio.mutedSides.value"
       :auto-zoom="autoZoom"
       :follow-steam-id="followSteamId"
@@ -615,7 +649,14 @@ defineExpose({ pause: r.pause, jumpToThrow, roundIndex: r.roundIndex })
         align="left"
         :hide-score="true"
         :selected-id="followSteamId"
+        :voice-players="mutablePlayers"
+        :muted-players="audio.mutedPlayers.value"
+        :muted-sides="audio.mutedSides.value"
+        :talking="audio.talking.value"
+        :talk-levels="audio.talkLevels"
         @select="toggleFollow"
+        @toggle-mute="audio.togglePlayerMute"
+        @context-player="onRosterContext"
       />
     </aside>
 
@@ -633,7 +674,14 @@ defineExpose({ pause: r.pause, jumpToThrow, roundIndex: r.roundIndex })
         align="right"
         :hide-score="true"
         :selected-id="followSteamId"
+        :voice-players="mutablePlayers"
+        :muted-players="audio.mutedPlayers.value"
+        :muted-sides="audio.mutedSides.value"
+        :talking="audio.talking.value"
+        :talk-levels="audio.talkLevels"
         @select="toggleFollow"
+        @toggle-mute="audio.togglePlayerMute"
+        @context-player="onRosterContext"
       />
     </aside>
 
@@ -767,9 +815,15 @@ defineExpose({ pause: r.pause, jumpToThrow, roundIndex: r.roundIndex })
       :context-player-id="contextPlayerId"
       :follow-steam-id="followSteamId"
       :anchor-label="anchorLabel"
+      :can-mute-player="!!contextPlayerId && mutablePlayers.has(contextPlayerId)"
+      :player-muted="!!contextPlayerId && audio.mutedPlayers.value.has(contextPlayerId)"
+      :player-volume="audio.playerVolumes.value.get(contextPlayerId ?? '') ?? 1"
+      :can-comment="!view3d"
       @edit-comment="editContextComment"
       @delete-comment="deleteContextComment"
       @follow-player="followContextPlayer"
+      @toggle-mute-player="contextPlayerId && audio.togglePlayerMute(contextPlayerId)"
+      @set-player-volume="(v) => contextPlayerId && audio.setPlayerVolume(contextPlayerId, v)"
       @add-comment="addContextComment"
       @copy-setpos="copyContextSetpos"
     />
