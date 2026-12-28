@@ -4,6 +4,7 @@
 // copy setpos) when it landed on a player, then the always-present transport
 // (play/seek), speed submenu and round picker. Split out of ViewerStage; the
 // comment/target state and the comment actions are owned by the stage.
+import { computed } from 'vue'
 import {
   ContextMenuContent,
   ContextMenuItem,
@@ -17,6 +18,7 @@ import UiIcon from '@/ui/UiIcon.vue'
 import type { CommentAnchor } from '@/viewer/domain/schema'
 import { SIDE_COLOR } from '@/viewer/domain/colors'
 import { roundOutcome } from '@/viewer/domain/roundOutcome'
+import { MAX_PLAYER_VOLUME } from '@/viewer/player/useVoicePlayback'
 import { useReplay, SPEEDS } from '@/viewer/player/useReplay'
 import { useI18n } from '@/app/i18n'
 
@@ -34,6 +36,14 @@ const props = defineProps<{
   } | null
   contextPlayerId: string | null
   followSteamId: string | null
+  /** The right-clicked player has recorded voice (offers the mute action). */
+  canMutePlayer: boolean
+  /** The right-clicked player's comms are individually muted. */
+  playerMuted: boolean
+  /** The right-clicked player's volume (1 = 100%). */
+  playerVolume: number
+  /** Comments can be placed (not in the 3D view). */
+  canComment: boolean
   /** Human label for the right-clicked target (player name / grenade / point). */
   anchorLabel: (anchor: CommentAnchor) => string
 }>()
@@ -42,11 +52,16 @@ const emit = defineEmits<{
   editComment: []
   deleteComment: []
   followPlayer: []
+  toggleMutePlayer: []
+  setPlayerVolume: [volume: number]
   addComment: []
   copySetpos: []
 }>()
 
 const { t } = useI18n()
+
+// Volume shown on the slider, in percent (0 when muted).
+const volumePct = computed(() => (props.playerMuted ? 0 : Math.round(props.playerVolume * 100)))
 
 // Color of the side that won the round (for the Rounds menu); neutral if none.
 function roundWinnerColor(i: number): string {
@@ -83,7 +98,35 @@ function roundOutcomeFor(i: number) {
           {{ anchorLabel(contextTarget.anchor) }}
         </span>
       </ContextMenuItem>
-      <ContextMenuItem @select="emit('addComment')">
+      <ContextMenuItem v-if="contextPlayerId && canMutePlayer" @select="emit('toggleMutePlayer')">
+        <UiIcon :name="playerMuted ? 'volume-2' : 'volume-x'" class="h-4 w-4 text-ink-400" />
+        {{ playerMuted ? t('viewer.unmutePlayer') : t('viewer.mutePlayer') }}
+        <span class="ml-auto max-w-28 truncate pl-3 text-ink-400">
+          {{ anchorLabel(contextTarget.anchor) }}
+        </span>
+      </ContextMenuItem>
+      <!-- Not a menu item: dragging must not close the menu, and the arrow keys
+           belong to the slider while it's focused. -->
+      <div
+        v-if="contextPlayerId && canMutePlayer"
+        class="flex items-center gap-2 px-2 py-1.5"
+        @keydown="$event.key !== 'Escape' && $event.stopPropagation()"
+      >
+        <UiIcon name="volume-2" class="h-4 w-4 shrink-0 text-ink-400" />
+        <input
+          type="range"
+          min="0"
+          :max="MAX_PLAYER_VOLUME * 100"
+          step="5"
+          :value="volumePct"
+          class="h-1 min-w-0 flex-1 cursor-pointer appearance-none rounded-full bg-white/15"
+          :style="{ accentColor: 'var(--color-surge-500)' }"
+          :aria-label="t('viewer.playerVolumeAria')"
+          @input="emit('setPlayerVolume', Number(($event.target as HTMLInputElement).value) / 100)"
+        />
+        <span class="w-9 text-right font-mono text-xs tabular-nums text-ink-400">{{ volumePct }}%</span>
+      </div>
+      <ContextMenuItem v-if="canComment" @select="emit('addComment')">
         <UiIcon name="message" class="h-4 w-4 text-ink-400" />
         {{ t('viewer.comment.add') }}
         <span class="ml-auto max-w-28 truncate pl-3 text-ink-400">
